@@ -151,10 +151,20 @@ def main():
 
     cfg = load_cfg()
 
+    try:  # ostry tekst na ekranach ze skalowaniem 125/150%
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except (AttributeError, OSError):
+        pass
     root = tk.Tk()
     root.title("XLSX -> XML")
-    root.geometry("640x420")
-    root.minsize(560, 380)
+    skala = root.winfo_fpixels("1i") / 96
+    px = lambda n: int(n * skala)
+    ekran = lambda w, h: (min(px(w), root.winfo_screenwidth() - 40),
+                          min(px(h), root.winfo_screenheight() - 80))
+    root.geometry("%dx%d" % ekran(720, 480))
+    root.minsize(*ekran(600, 360))
+    m, gap = px(12), px(4)  # margines okna, odstep
 
     src = tk.StringVar(value=cfg.get("src", ""))
     dst = tk.StringVar(value=cfg.get("dst", ""))
@@ -164,7 +174,7 @@ def main():
         cfg.update(src=src.get(), dst=dst.get(), headers=headers.get())
         save_cfg(cfg)
 
-    frm = ttk.Frame(root, padding=10)
+    frm = ttk.Frame(root, padding=m)
     frm.pack(fill="both", expand=True)
     frm.columnconfigure(1, weight=1)
 
@@ -189,26 +199,40 @@ def main():
             dst.set(os.path.normpath(os.path.join(cfg["last_dir"], "xml")))
         remember()
 
-    ttk.Label(frm, text="Plik / folder wejsciowy:").grid(row=0, column=0, sticky="w")
-    ttk.Entry(frm, textvariable=src).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 6))
-    btns = ttk.Frame(frm)
-    btns.grid(row=1, column=2, sticky="e", padx=(6, 0), pady=(0, 6))
-    ttk.Button(btns, text="Plik...", width=9, command=lambda: _pick(src, False)).pack(side="left")
-    ttk.Button(btns, text="Folder...", width=9, command=lambda: _pick(src, True)).pack(side="left", padx=(4, 0))
+    def wiersz(r, txt, var):
+        ttk.Label(frm, text=txt).grid(row=r, column=0, sticky="w", padx=(0, 2 * gap), pady=gap)
+        ttk.Entry(frm, textvariable=var).grid(row=r, column=1, sticky="ew", pady=gap)
 
-    ttk.Label(frm, text="Folder wyjsciowy:").grid(row=2, column=0, sticky="w")
-    ttk.Entry(frm, textvariable=dst).grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, 6))
-    ttk.Button(frm, text="Wybierz...", width=20, command=lambda: _pick(dst, True)
-               ).grid(row=3, column=2, sticky="e", padx=(6, 0), pady=(0, 6))
+    def przycisk(r, c, txt, akcja):
+        ttk.Button(frm, text=txt, command=akcja).grid(row=r, column=c, sticky="ew", padx=(2 * gap, 0), pady=gap)
 
-    ttk.Checkbutton(frm, text="Pierwszy wiersz zawiera naglowki kolumn", variable=headers,
-                    command=remember).grid(row=4, column=0, columnspan=3, sticky="w", pady=(0, 8))
+    wiersz(0, "Plik lub folder:", src)
+    przycisk(0, 2, "Plik...", lambda: _pick(src, False))
+    przycisk(0, 3, "Folder...", lambda: _pick(src, True))
+    wiersz(1, "Folder wyników:", dst)
+    przycisk(1, 2, "Wybierz...", lambda: _pick(dst, True))
+    ttk.Checkbutton(frm, text="Pierwszy wiersz zawiera nagłówki kolumn", variable=headers,
+                    command=remember).grid(row=2, column=1, sticky="w", pady=gap)
 
-    log = tk.Text(frm, height=12, wrap="word", state="disabled")
-    log.grid(row=6, column=0, columnspan=3, sticky="nsew")
-    frm.rowconfigure(6, weight=1)
+    # pasek akcji: glowny przycisk zawsze pierwszy z lewej
+    bar = ttk.Frame(frm)
+    bar.grid(row=3, column=0, columnspan=4, sticky="w", pady=(m, 2 * gap))
+
+    def otworz_folder():
+        folder = dst.get().strip()
+        if not folder:
+            return say("! Wskaz folder wyjsciowy.")
+        try:
+            os.makedirs(folder, exist_ok=True)
+            os.startfile(folder)
+        except OSError as e:
+            say("! Nie mozna otworzyc folderu (%s)." % (e.strerror or e))
+
+    log = tk.Text(frm, height=8, wrap="word", state="disabled", font=("Consolas", 9))
+    log.grid(row=4, column=0, columnspan=4, sticky="nsew")
+    frm.rowconfigure(4, weight=1)
     sb = ttk.Scrollbar(frm, command=log.yview)
-    sb.grid(row=6, column=3, sticky="ns")
+    sb.grid(row=4, column=4, sticky="ns")
     log.configure(yscrollcommand=sb.set)
 
     def say(msg):
@@ -247,8 +271,18 @@ def main():
 
         threading.Thread(target=work, daemon=True).start()
 
-    go = ttk.Button(frm, text="Konwertuj", command=run)
-    go.grid(row=5, column=0, columnspan=3, sticky="ew", pady=(0, 8))
+    go = ttk.Button(bar, text="Konwertuj", command=run, default="active", width=18)
+    go.pack(side="left", ipady=gap)
+    ttk.Button(bar, text="Otwórz folder wyników", command=otworz_folder).pack(side="left", padx=(2 * gap, 0), ipady=gap)
+
+    def enter(ev):
+        if ev.widget.winfo_class() == "TButton":
+            ev.widget.invoke()
+        elif ev.widget.winfo_class() != "Text":
+            go.invoke()
+
+    root.bind("<Return>", enter)
+    go.focus_set()
 
     if openpyxl is None:
         say("! Brak biblioteki openpyxl (.xlsx). Zainstaluj:  pip install openpyxl")

@@ -20,7 +20,7 @@ Mozna wskazac pojedynczy plik albo caly folder, wybrac folder wynikowy i jednym 
 - Wybor **folderu wyjsciowego** (tworzony automatycznie, jesli nie istnieje)
 - Konwersja wsadowa - caly folder na raz
 - Obsluga wielu arkuszy w jednym skoroszycie
-- Opcja "pierwszy wiersz zawiera naglowki" - naglowki staja sie nazwami tagow XML
+- Opcja "pierwszy wiersz zawiera nagłówki" - nagłówki staja sie nazwami tagow XML
 - Log postepu i bledow w oknie programu
 - **Zapamietuje ostatnio uzyte sciezki** i ustawienia (plik `~/.xlsx2xml.json`)
 - Uruchamia sie **bez okna konsoli** (`program_xlsx-to-xml.bat`)
@@ -76,7 +76,7 @@ python xlsx2xml.py
 1. Uruchom program.
 2. Kliknij **Plik...** (jeden plik) lub **Folder...** (wszystkie pliki XLSX w folderze).
 3. Sprawdz **folder wyjsciowy** (przy kolejnym starcie obie sciezki podpowiadaja sie z ostatniego uzycia) - podpowiada sie automatycznie jako podfolder `xml`; mozesz go zmienic przyciskiem **Wybierz...**.
-4. Zaznacz lub odznacz **"Pierwszy wiersz zawiera naglowki kolumn"**.
+4. Zaznacz lub odznacz **"Pierwszy wiersz zawiera nagłówki kolumn"**.
 5. Kliknij **Konwertuj**. Postep i ewentualne bledy pojawia sie w oknie logu.
 
 Dla kazdego pliku `nazwa.xlsx` powstaje `nazwa.xml` w folderze wyjsciowym.
